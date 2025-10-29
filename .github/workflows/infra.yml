@@ -1,0 +1,66 @@
+name: Deploy GCP Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      service_name:
+        description: "Enter the base name for your services (e.g. myapp)"
+        required: true
+        default: "client"
+      region:
+        description: "Enter GCP region (e.g. asia-south1, us-central1)"
+        required: true
+        default: "asia-south1"
+
+jobs:
+  setup-infra:
+    name: Setup GCP Infra
+    runs-on: ubuntu-latest
+
+    env:
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      SERVICE_NAME: ${{ github.event.inputs.service_name }}
+      REGION: ${{ github.event.inputs.region }}
+      BUCKET_NAME: ${{ github.event.inputs.service_name }}-bucket
+      SQL_INSTANCE_NAME: ${{ github.event.inputs.service_name }}-sql
+      ARTIFACT_REPO_NAME: ${{ github.event.inputs.service_name }}-repo
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          service_account_key: ${{ secrets.GCP_SA_KEY }}
+          export_default_credentials: true
+
+      - name: Create Cloud SQL Instance
+        run: |
+          echo "Creating Cloud SQL instance: $SQL_INSTANCE_NAME"
+          gcloud sql instances create $SQL_INSTANCE_NAME \
+            --database-version=POSTGRES_15 \
+            --tier=db-f1-micro \
+            --region=$REGION \
+            --cpu=1 --memory=0.6GiB || echo "Instance already exists, skipping."
+
+      - name: Create Storage Bucket
+        run: |
+          echo "Creating GCS Bucket: $BUCKET_NAME"
+          gsutil mb -l $REGION gs://$BUCKET_NAME/ || echo "Bucket already exists, skipping."
+
+      - name: Create Artifact Registry
+        run: |
+          echo "Creating Artifact Repository: $ARTIFACT_REPO_NAME"
+          gcloud artifacts repositories create $ARTIFACT_REPO_NAME \
+            --repository-format=docker \
+            --location=$REGION \
+            --description="Artifact repo for $SERVICE_NAME" || echo "Repo already exists, skipping."
+
+      - name: Verify Resources
+        run: |
+          echo "✅ Verifying created resources..."
+          gcloud sql instances list --filter="name:$SQL_INSTANCE_NAME"
+          gsutil ls -p $PROJECT_ID
+          gcloud artifacts repositories list --location=$REGION
