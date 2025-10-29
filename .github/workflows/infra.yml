@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       service_name:
-        description: "Enter the base name for your services (e.g. myapp)"
+        description: "Enter base name for your services (e.g. myapp)"
         required: true
-        default: "client"
+        default: "myapp"
       region:
         description: "Enter GCP region (e.g. asia-south1, us-central1)"
         required: true
@@ -29,27 +29,34 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # ✅ Authenticate with Service Account
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      # ✅ Setup gcloud CLI
       - name: Set up gcloud CLI
         uses: google-github-actions/setup-gcloud@v2
         with:
           project_id: ${{ env.PROJECT_ID }}
-          service_account_key: ${{ secrets.GCP_SA_KEY }}
-          export_default_credentials: true
 
+      # ✅ Create Cloud SQL Instance
       - name: Create Cloud SQL Instance
         run: |
           echo "Creating Cloud SQL instance: $SQL_INSTANCE_NAME"
           gcloud sql instances create $SQL_INSTANCE_NAME \
             --database-version=POSTGRES_15 \
             --tier=db-f1-micro \
-            --region=$REGION \
-            --cpu=1 --memory=0.6GiB || echo "Instance already exists, skipping."
+            --region=$REGION || echo "Instance already exists, skipping."
 
-      - name: Create Storage Bucket
+      # ✅ Create Storage Bucket
+      - name: Create GCS Bucket
         run: |
           echo "Creating GCS Bucket: $BUCKET_NAME"
           gsutil mb -l $REGION gs://$BUCKET_NAME/ || echo "Bucket already exists, skipping."
 
+      # ✅ Create Artifact Repository
       - name: Create Artifact Registry
         run: |
           echo "Creating Artifact Repository: $ARTIFACT_REPO_NAME"
@@ -58,6 +65,7 @@ jobs:
             --location=$REGION \
             --description="Artifact repo for $SERVICE_NAME" || echo "Repo already exists, skipping."
 
+      # ✅ Verify Created Resources
       - name: Verify Resources
         run: |
           echo "✅ Verifying created resources..."
