@@ -11,7 +11,8 @@ RUN npm ci
 COPY . .
 
 # Build Next.js standalone app and Prisma client
-RUN npm run build && npx prisma generate
+RUN npx prisma generate 
+RUN npm run build
 
 
 # -------- Stage 2: Runtime --------
@@ -21,7 +22,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 # Add only necessary binaries
-RUN apk add --no-cache openssl
+RUN apk add --no-cache openssl libc6-compat
 
 # Copy minimal standalone build output
 COPY --from=builder /app/public ./public
