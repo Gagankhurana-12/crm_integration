@@ -63,6 +63,7 @@ jobs:
           echo "🔹 Creating Cloud SQL instance: $SQL_INSTANCE_NAME"
           gcloud sql instances create $SQL_INSTANCE_NAME \
             --database-version=POSTGRES_16 \
+            --edition=ENTERPRISE \
             --tier=db-f1-micro \
             --region=$REGION \
             || echo "Instance already exists or failed, skipping."
