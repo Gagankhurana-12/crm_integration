@@ -34,7 +34,16 @@ export async function POST(req: NextRequest) {
     const buffer = Buffer.from(bytes);
 
     // Upload to GCS
-    const fileUrl = await uploadToGCS(buffer, file.name, file.type);
+    let fileUrl: string;
+    try {
+      fileUrl = await uploadToGCS(buffer, file.name, file.type);
+    } catch (gcsError: any) {
+      console.error('GCS upload error:', gcsError);
+      return NextResponse.json(
+        { error: 'GCS is not configured. Please set environment variables at runtime.' },
+        { status: 500 }
+      );
+    }
 
     // Save file info to database
     const uploadedFile = await prisma.file.create({

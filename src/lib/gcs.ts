@@ -1,14 +1,23 @@
 import { Storage } from '@google-cloud/storage';
 
-// Initialize Google Cloud Storage
-const storage = new Storage({
-  projectId: process.env.GCS_PROJECT_ID,
-  keyFilename: process.env.GOOGLE_APPLICATION_CREDENTIALS,
-});
+// Lazy initialization - only create storage when actually needed
+function getStorage() {
+  if (!process.env.GCS_BUCKET_NAME || !process.env.GCS_PROJECT_ID) {
+    throw new Error('GCS is not configured. Please set up environment variables.');
+  }
 
-const bucket = storage.bucket(process.env.GCS_BUCKET_NAME!);
+  const storage = new Storage({
+    projectId: process.env.GCS_PROJECT_ID,
+    keyFilename: process.env.GOOGLE_APPLICATION_CREDENTIALS,
+  });
 
-export { storage, bucket };
+  return storage;
+}
+
+function getBucket() {
+  const storage = getStorage();
+  return storage.bucket(process.env.GCS_BUCKET_NAME!);
+}
 
 // Helper function to upload file
 export async function uploadToGCS(
@@ -16,6 +25,8 @@ export async function uploadToGCS(
   filename: string,
   mimetype: string
 ): Promise<string> {
+  const bucket = getBucket(); // Initialize only when called
+  
   const blob = bucket.file(`uploads/${Date.now()}-${filename}`);
   const blobStream = blob.createWriteStream({
     resumable: false,
