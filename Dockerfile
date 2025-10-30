@@ -21,6 +21,7 @@ FROM node:20-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
+RUN npm install -g prisma@6.18.0
 # Add only necessary binaries
 RUN apk add --no-cache openssl libc6-compat
 
