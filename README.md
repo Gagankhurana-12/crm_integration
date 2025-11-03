@@ -1,11 +1,9 @@
 ---
 
-````markdown
 # 🚀 KalviumLabs Platform (Next.js + TypeScript)
 
 A modern full-stack application template built with **Next.js (TypeScript)**, **Prisma ORM**, and **PostgreSQL**, containerized using **Docker** for easy setup and persistence.
 
----
 
 ## 🧱 Tech Stack
 
