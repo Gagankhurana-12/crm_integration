@@ -5,8 +5,7 @@
 A modern full-stack application template built with **Next.js (TypeScript)**, **Prisma ORM**, and **PostgreSQL**, containerized using **Docker** for easy setup and persistence.
 This whole doc needs to written in this template but
 
-## 🧱 Tech Stack
-
+## 🧱 Tech Stack  
 | Layer | Technology |
 |-------|-------------|
 | Framework | Next.js (TypeScript) |
