@@ -143,7 +143,7 @@ docker exec -it kalviumlabs-app npx prisma studio
 
 ---
 
-## 📁 Project Structure
+## 📁 Project Structure (This is a minimal base template but your project's README file needs to mention the Project structure properly for easier understanding of code base).
 
 .
 ├── .github/workflows/         # CI/CD pipelines for build, migrate and deploy,infra

@@ -18,7 +18,6 @@ RUN npm run build && npx prisma generate
 FROM node:20-alpine AS runner
 
 WORKDIR /app
-ENV NODE_ENV=production
 
 # Add only necessary binaries
 RUN apk add --no-cache openssl
