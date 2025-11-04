@@ -219,5 +219,3 @@ Each project’s README should further expand on its specific directory structur
 * All developer database access should be **read-only via Mathesar** for safety and compliance.
 
 ---
-
-Would you like me to add a **"🌐 Cloud Deployment (GCP)"** section explaining how Cloud Run, Artifact Registry, and Cloud SQL connect (with environment examples)? It would make the README even more production-ready.
