@@ -1,36 +1,37 @@
----
+# 🚀 **KalviumLabs Full stack Template (Next.js + TypeScript)**
 
-# 🚀 KalviumLabs Platform (Next.js + TypeScript)
+A modern full-stack application template built with **Next.js (TypeScript)**, **Prisma ORM**, and **PostgreSQL** — containerized using **Docker** for easy setup and persistent data management.
 
-A modern full-stack application template built with **Next.js (TypeScript)**, **Prisma ORM**, and **PostgreSQL**, containerized using **Docker** for easy setup and persistence.
-This whole doc needs to written in this template but
 
-## 🧱 Tech Stack  
-| Layer | Technology |
-|-------|-------------|
-| Framework | Next.js (TypeScript) |
-| Database | PostgreSQL |
-| ORM | Prisma |
-| Auth | NextAuth / JWT |
-| Deployment | Docker |
+## 🧱 **Tech Stack**
 
----
-
-## ⚙️ Prerequisites
-
-- [Docker](https://docs.docker.com/get-docker/) installed  
-- Node.js (v18 or above) with npm  
-- `.env` file configured (see below)
-
+| Layer          | Technology           |
+| -------------- | -------------------- |
+| Framework      | Next.js (TypeScript) |
+| Database       | PostgreSQL           |
+| ORM            | Prisma               |
+| Authentication | NextAuth / JWT       |
+| Deployment     | Docker               |
 
 ---
 
-## 🐳 PostgreSQL Setup (Persistent Container)
+## ⚙️ **Prerequisites**
 
-### 1️⃣ Create a Docker volume for data persistence
+Before you begin, ensure the following tools are installed and configured:
+
+* [Docker](https://docs.docker.com/get-docker/)
+* Node.js (v18 or later) with npm
+* `.env` file properly configured (see section below)
+
+---
+
+## 🐳 **PostgreSQL Setup (Persistent Container)**
+
+### 1️⃣ Create a persistent Docker volume
+
 ```bash
 docker volume create pgdata
-````
+```
 
 ### 2️⃣ Run PostgreSQL container
 
@@ -45,12 +46,15 @@ docker run -d \
   postgres
 ```
 
-✅ This starts a PostgreSQL instance with a persistent data volume (`pgdata`).
-NOTE: we can change the port in -p argument if port 5432 is running some other service or local postgres.
+✅ This command launches a PostgreSQL instance with persistent data storage in the `pgdata` volume.
+
+> 💡 **Note:** If port `5432` is already in use, you can modify the port mapping using the `-p` flag.
+
+---
 
 ### 3️⃣ Configure your `.env.local`
 
-Create a `.env.local` in your Next.js project root:
+Create a `.env.local` file in the root directory of your Next.js project:
 
 ```env
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/kalviumdb?schema=public"
@@ -58,25 +62,27 @@ NEXTAUTH_SECRET="your-secret-key"
 NEXTAUTH_URL="http://localhost:3000"
 ```
 
-### 4️⃣ Restart database anytime
+---
+
+### 4️⃣ Restart the database anytime
 
 ```bash
 docker start postgres-db
 ```
 
-No data loss — the `pgdata` volume ensures persistence.
+No data will be lost — the `pgdata` volume ensures database persistence.
 
 ---
 
-## 🚀 Run the Application (Dockerized)
+## 🚀 **Run the Application (Dockerized)**
 
-### 1️⃣ Build your app image
+### 1️⃣ Build the app image
 
 ```bash
 docker build -t kalviumlabs-app .
 ```
 
-### 2️⃣ Run it linked to your database
+### 2️⃣ Run the app linked to the PostgreSQL container
 
 ```bash
 docker run -d \
@@ -87,19 +93,19 @@ docker run -d \
   kalviumlabs-app
 ```
 
-### 3️⃣ Restart later
+### 3️⃣ Restart the application later
 
 ```bash
 docker start kalviumlabs-app
 ```
 
-Both app and database can be restarted anytime with `docker start`.
+Both the app and database containers can be safely restarted anytime with `docker start`.
 
 ---
 
-## 💻 Run Locally (Without Docker)
+## 💻 **Run Locally (Without Docker)**
 
-For running the migrations for local db:
+For local development and migrations:
 
 ```bash
 npm install
@@ -107,34 +113,35 @@ npx prisma migrate dev
 npm run dev
 ```
 
-Then open: [http://localhost:3000](http://localhost:3000)
+Then open your browser at:
+👉 [http://localhost:3000](http://localhost:3000)
 
 ---
 
-## 🧰 Useful Docker Commands
+## 🧰 **Useful Docker Commands**
 
-| Command                                        | Description             |
-| ---------------------------------------------- | ----------------------- |
-| `docker start postgres-db`                     | Restart PostgreSQL      |
-| `docker start kalviumlabs-app`                 | Restart Next.js app     |
-| `docker stop postgres-db`                      | Stop PostgreSQL         |
-| `docker stop kalviumlabs-app`                  | Stop Next.js app        |
-| `docker logs -f kalviumlabs-app`               | View app logs           |
-| `docker exec -it postgres-db psql -U postgres` | Access DB shell         |
-| `docker volume inspect pgdata`                 | Inspect Postgres volume |
+| Command                                        | Description                |
+| ---------------------------------------------- | -------------------------- |
+| `docker start postgres-db`                     | Start PostgreSQL container |
+| `docker start kalviumlabs-app`                 | Start Next.js container    |
+| `docker stop postgres-db`                      | Stop PostgreSQL container  |
+| `docker stop kalviumlabs-app`                  | Stop Next.js container     |
+| `docker logs -f kalviumlabs-app`               | Stream application logs    |
+| `docker exec -it postgres-db psql -U postgres` | Open PostgreSQL shell      |
+| `docker volume inspect pgdata`                 | Inspect Postgres volume    |
 
 ---
 
-## 🧪 Prisma Commands
+## 🧪 **Prisma Commands**
 
-Run migrations or open Prisma Studio locally:
+For schema management and data inspection:
 
 ```bash
 npx prisma migrate dev
 npx prisma studio
 ```
 
-If running inside the container:
+If running inside a container:
 
 ```bash
 docker exec -it kalviumlabs-app npx prisma studio
@@ -142,56 +149,75 @@ docker exec -it kalviumlabs-app npx prisma studio
 
 ---
 
-## 📁 Project Structure (This is a minimal base template but your project's README file needs to mention the Project structure properly for easier understanding of code base).
+## 📁 **Project Structure**
 
+A minimal base template for Next.js + Prisma projects.
+Each project’s README should further expand on its specific directory structure for better understanding of the codebase.
+
+```
 .
-├── .github/workflows/         # CI/CD pipelines for build, migrate and deploy,infra
+├── .github/workflows/         # CI/CD workflows for build, migrate, deploy, and infra setup
 ├── prisma/                    # Prisma ORM configuration and database schema
-│   ├── schema.prisma          # Main Prisma schema defining models and relations
-│   └── migrations/            # Auto-generated database migrations
+│   ├── schema.prisma          # Data models and relations
+│   └── migrations/            # Auto-generated migration history
 │
-├── src/                       # Main application source code
-│   ├── app/                   # Next.js 14+ App Router (pages, layouts, routes)
-│   ├── components/            # Reusable React components (UI, forms, modals, etc.)
-│   ├── lib/                   # Utility functions, Prisma client, constants, helpers
-│   └── types/                 # Global TypeScript type definitions
+├── src/                       # Main application source
+│   ├── app/                   # Next.js App Router (layouts, routes, pages)
+│   ├── components/            # Reusable React UI components
+│   ├── lib/                   # Utilities, Prisma client, helpers
+│   └── types/                 # Global TypeScript definitions
 │
 ├── public/                    # Static assets (images, icons, etc.)
 │
-├── Dockerfile                 # Docker build instructions for the app image
-├── .dockerignore              # Files and folders to exclude from the Docker image
+├── Dockerfile                 # Docker build instructions
+├── .dockerignore              # Files excluded from Docker image
 ├── .gitignore                 # Files ignored by Git
 │
-├── .env.example               # Template for environment variables (copy to .env.local)
+├── .env.example               # Sample environment variables
 │
-├── package.json               # npm scripts, dependencies, and project metadata
-├── package-lock.json          # Exact dependency versions for reproducible installs
+├── package.json               # Scripts, dependencies, and metadata
+├── package-lock.json          # Locked dependency versions
 │
-├── tsconfig.json              # TypeScript compiler configuration
-├── tsconfig.tsbuildinfo       # Build cache generated by TypeScript (auto)
+├── tsconfig.json              # TypeScript configuration
+├── tsconfig.tsbuildinfo       # TypeScript build cache
 │
-├── next.config.ts             # Next.js configuration (routes, images, etc.)
-├── postcss.config.mjs         # PostCSS setup for TailwindCSS and autoprefixer
-├── eslint.config.mjs          # ESLint configuration for linting and code standards
-├── node_modules/              # Installed npm dependencies (auto-generated)
+├── next.config.ts             # Next.js configuration
+├── postcss.config.mjs         # TailwindCSS + Autoprefixer setup
+├── eslint.config.mjs          # ESLint rules and settings
+├── node_modules/              # Auto-generated npm dependencies
 │
-└── README.md                  # Project documentation and developer guide
+└── README.md                  # Project documentation
+```
 
 ---
 
-## 🧑‍💻 Developer Notes
+## 🧑‍💻 **Developer Notes**
 
-* The app uses **Next.js 14+ with the App Router**.
-* TypeScript and Prisma are fully integrated.
-* Database is containerized with persistent storage.
-* Use `docker start` to quickly resume both app and DB containers.
+* Built with **Next.js 14+ (App Router)** and **TypeScript**.
+* Fully integrated with **Prisma ORM** for PostgreSQL.
+* Database runs in a Docker container with persistent storage.
+* Use `docker start` to easily resume containers after system restarts.
 
-## 🧑‍💻 DevOPS Notes  
-* The app needs to be dockerised by writing suitable Dockerfile also keeping note of the size . We dont need each and everything in the final image unnecessarily increasing artifact size.
-* You can use infra.yml script in github workflows and run it on github actions for creating GCP services (CloudSQL instance , Cloud Artifact Registery , GCS bucket ).
-* Cloud run instance will be created when we run the dev-workflow.
-* Set up Mathesar for developers(hosting it on cloud run) and also the client (if userstory is there) and give them ready only access and other accesses need to be done very carefully and should be reviewed first.
-* You need to be accountable for the billings of GCP and be aware of what services are costing us.
-* You should only mount the env variables in cloud run .
-* Database_urls of dev and prod db's should be managed by you.
-* Developers should be given read access to the db's  only via Mathesar.
+---
+
+## ⚙️ **DevOps Notes**
+
+* The application must be properly **Dockerized**, ensuring a **minimal image size** — only include necessary files in the final artifact.
+* Use the `infra.yml` GitHub Actions workflow to automatically create required **GCP resources**:
+
+  * Cloud SQL instance
+  * Cloud Artifact Registry
+  * GCS bucket
+* The **Cloud Run instance** will be deployed as part of the **`dev-workflow`**.
+* Set up **Mathesar** for both developers (hosted on Cloud Run) and clients (if required by user stories).
+
+  * Developers should have **read-only access** to production databases via Mathesar.
+  * Any elevated access must go through a formal review process.
+* Be mindful of **GCP billing** — monitor resource costs and usage regularly.
+* **Only mount environment variables** in Cloud Run, never hardcode them.
+* Manage and maintain separate **database URLs** for development and production environments.
+* All developer database access should be **read-only via Mathesar** for safety and compliance.
+
+---
+
+Would you like me to add a **"🌐 Cloud Deployment (GCP)"** section explaining how Cloud Run, Artifact Registry, and Cloud SQL connect (with environment examples)? It would make the README even more production-ready.
