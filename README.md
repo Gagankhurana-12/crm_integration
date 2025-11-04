@@ -196,5 +196,3 @@ docker exec -it kalviumlabs-app npx prisma studio
 * You should only mount the env variables in cloud run .
 * Database_urls of dev and prod db's should be managed by you.
 * Developers should be given read access to the db's  only via Mathesar.
-
-> ⚡ **Tip:** The database volume persists automatically — you never lose data between restarts.
