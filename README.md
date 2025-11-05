@@ -291,9 +291,6 @@ All infrastructure resources are provisioned under the **KalviumLabs GCP organiz
 | ----------------- | ------------------------------ |
 | `GCP_SA_KEY`      | Service account JSON for CI/CD |
 | `GCP_PROJECT_ID`  | Project identifier             |
-| `DATABASE_URL`    | Cloud SQL connection string    |
-| `NEXTAUTH_SECRET` | Auth encryption                |
-| `FILE_STORAGE_*`  | GCS bucket credentials         |
 
 ---
 
