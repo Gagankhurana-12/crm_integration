@@ -430,5 +430,5 @@ Triggered on `prod` tag — mirrors dev, targets prod Cloud Run.
 * Maintain IAM **least privilege**.
 * Use semantic version tags for releases.
 
-For more details , refer to this officical Kalvium Labs template : 
+For more details , refer to this officical Kalvium Labs stack-01 template: 
 https://docs.google.com/document/d/1y8IlOVAJ7Obhug40lF3eHjI9moJZEQudZQgh0_lY6qQ/edit?tab=t.0#heading=h.mqvhvh5j1juf
