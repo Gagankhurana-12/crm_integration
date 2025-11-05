@@ -1,7 +1,8 @@
-# 🚀 **KalviumLabs Full stack Template (Next.js + TypeScript)**
+# 🚀 **KalviumLabs Full Stack Template (Next.js + TypeScript)**
 
 A modern full-stack application template built with **Next.js (TypeScript)**, **Prisma ORM**, and **PostgreSQL** — containerized using **Docker** for easy setup and persistent data management.
 
+---
 
 ## 🧱 **Tech Stack**
 
@@ -202,21 +203,232 @@ Each project’s README should further expand on its specific directory structur
 
 ## ⚙️ **DevOps Notes**
 
-* The application must be properly **Dockerized**, ensuring a **minimal image size** — only include necessary files in the final artifact.
-* Use the `store.yml.example` in GitHub Actions workflow as an reference to take reference to create required **GCP resources**.
-* You can create GCP resources using GCP console also , but ensure you take note of all the configurations.
+* The application must be properly **Dockerized**, ensuring a **minimal image size**.
+* Use `store.yml.example` in `.github/workflows` as reference for **GCP resource setup**.
+* GCP resources:
 
   * Cloud SQL instance
   * Cloud Artifact Registry
   * GCS bucket
-* The **Cloud Run instance** will be deployed as part of the **`dev-workflow`**.
-* Set up **Mathesar** for both developers (hosted on Cloud Run) and clients (if required by user stories).
+* **Cloud Run instance** will be deployed as part of the `dev-workflow`.
+* **Mathesar**:
 
-  * Developers should have **read-only access** to production databases via Mathesar.
-  * Any elevated access must go through a formal review process.
-* Be mindful of **GCP billing** — monitor resource costs and usage regularly.
-* **Only mount environment variables** in Cloud Run, never hardcode them.
-* Manage and maintain separate **database URLs** for development and production environments.
-* All developer database access should be **read-only via Mathesar** for safety and compliance.
+  * Hosted on Cloud Run for developers and clients.
+  * Developers have **read-only access** to production DBs.
+* Monitor **GCP billing** regularly.
+* Only mount environment variables — never hardcode them.
+* Maintain separate `DATABASE_URL` for dev and prod.
+* Database access via Mathesar is **read-only** for safety and compliance.
 
 ---
+
+# ☁️ **Google Cloud Platform (GCP) Infrastructure Overview**
+
+All infrastructure resources are provisioned under the **KalviumLabs GCP organization** and deployed in the **`asia-southeast1` (Singapore)** region for low latency and compliance.
+
+### 📁 Project Naming Convention
+
+| Resource           | Naming Pattern                       | Example          |
+| ------------------ | ------------------------------------ | ---------------- |
+| GCP Project        | `client-<client-name>`               | `client-fyule`   |
+| Cloud SQL Instance | `<client>-postgres`                       | `fyule-postgres`      |
+| Artifact Registry  | `<client>-artifact-repo`                  | `fyule-artifact-repo` |
+| Cloud Run Service  | `<client>-app` / `<client>-mathesar` | `fyule-app`      |
+
+---
+
+## 🧱 **Core Infrastructure Components**
+
+### 🚀 Cloud Run
+
+* Stateless app containers for Next.js and Mathesar.
+* Autoscaling enabled, min instances = 0.
+* Environment variables injected via GCP Secrets.
+* Cloud SQL and GCS linked privately.
+
+### 🗄️ Cloud SQL
+
+* PostgreSQL instance with `dev-db`, `prod-db`, `mathesar-db`.
+* Private IP, no public endpoint.
+* Migrations handled via Cloud Run Job:
+
+  ```bash
+  npx prisma migrate deploy
+  ```
+
+### 🪣 GCS Buckets
+
+* Two per environment: `dev` and `prod`.
+* Used for media uploads, backups, and Mathesar file storage.
+* Private access only (no public buckets).
+
+### 🧰 Artifact Registry
+
+* Stores Docker images built from GitHub Actions.
+* Tags follow semantic versioning (`v1.0.0`).
+
+---
+
+## 🔐 **Security, Access Control & Secret Management**
+
+### 👥 Roles and Permissions
+
+| Role            | Access  | Responsibilities                       |
+| --------------- | ------- | -------------------------------------- |
+| DevOps Engineer | Full    | Infra, CI/CD, secrets, deployments     |
+| Developer       | Limited | Code contribution, read-only DB access |
+
+### 🧾 Bitwarden Secret Management
+
+* Centralized under **Labs Bitwarden account**.
+* DevOps maintains the master vault and rotates credentials periodically.
+* Developers access only non-prod credentials.
+* Must not store secrets locally or in `.env` files.
+
+### 🔑 GitHub Secrets
+
+| Secret            | Description                    |
+| ----------------- | ------------------------------ |
+| `GCP_SA_KEY`      | Service account JSON for CI/CD |
+| `GCP_PROJECT_ID`  | Project identifier             |
+| `DATABASE_URL`    | Cloud SQL connection string    |
+| `NEXTAUTH_SECRET` | Auth encryption                |
+| `FILE_STORAGE_*`  | GCS bucket credentials         |
+
+---
+
+## ⚙️ **CI/CD Workflows**
+
+### 1️⃣ Build Workflow (`build.yml`)
+
+Triggered on version tag push (`v*`):
+
+* Authenticates to GCP
+* Builds Docker image
+* Tags image (`vX.Y.Z`)
+* Pushes to Artifact Registry
+
+### 2️⃣ Deploy Workflow (`deploy.yml`)
+
+Triggered on `dev` tag:
+
+* Authenticates to GCP
+* Pulls image
+* Takes Cloud SQL snapshot
+* Runs Prisma migrations
+* Deploys to Cloud Run (dev)
+
+### 3️⃣ Production Workflow (`production.yml`)
+
+Triggered on `prod` tag — mirrors dev, targets prod Cloud Run.
+
+---
+
+## 🧩 **Access Roles — Quick Summary**
+
+| Area           | DevOps         | Developer      |
+| -------------- | -------------- | -------------- |
+| GCP Management | ✅ Full         | 👀 View only   |
+| Cloud Run      | ✅ Deploy       | ❌              |
+| Cloud SQL      | ✅ Manage       | 👀 Read-only   |
+| GCS            | ✅ Manage       | 👀 Via app     |
+| CI/CD          | ✅ Modify       | ❌ Trigger only |
+| Secrets        | ✅ Manage       | ❌ No           |
+| Codebase       | ✅ Merge/Review | ✅ Develop/PR   |
+
+---
+
+## 🧰 **Local Development Guidelines**
+
+* Use `.env.example` to configure `.env.local`.
+* For Cloud SQL connections, use **Cloud SQL Auth Proxy**:
+
+  ```bash
+  ./cloud-sql-proxy --port 5432 <INSTANCE_CONNECTION_NAME>
+  ```
+* Prisma commands:
+
+  ```bash
+  npx prisma migrate dev
+  npx prisma studio
+  ```
+
+---
+
+## 🧩 **12-Factor App Compliance**
+
+| Principle         | Implementation                 |
+| ----------------- | ------------------------------ |
+| Codebase          | Single repo per project        |
+| Dependencies      | Explicit in `package.json`     |
+| Config            | Stored in env vars & secrets   |
+| Backing Services  | Cloud SQL, GCS                 |
+| Build/Release/Run | Separated (GitHub Actions)     |
+| Processes         | Stateless (Cloud Run)          |
+| Port Binding      | via `$PORT`                    |
+| Concurrency       | Autoscaled                     |
+| Disposability     | Fast startup/shutdown          |
+| Dev/Prod Parity   | Same image, different env vars |
+| Logs              | Cloud Logging                  |
+| Admin Processes   | Prisma jobs via Cloud Run      |
+
+---
+
+## 📦 **Repository Governance**
+
+* `main` is **protected** (PR + review required).
+* CI runs:
+
+  * Lint + Type checks
+  * Prisma schema validation
+  * Build test
+* **Rebase & merge** strategy enforced.
+* `.gitignore` and `.dockerignore` exclude secrets and large files.
+
+---
+
+## 💰 **Billing & Monitoring**
+
+* Billing alerts enabled in **GCP → Billing → Budgets & Alerts**.
+* Use **Cloud Logging + Monitoring** for visibility.
+* Regularly review cost reports.
+
+---
+
+## 🧑‍🔧 **Responsibilities Summary**
+
+| Component         | Managed By          | Description                |
+| ----------------- | ------------------- | -------------------------- |
+| GitHub Repo       | Labs Admin / DevOps | Version control, workflows |
+| Cloud Run         | DevOps              | Hosting & scaling          |
+| Cloud SQL         | DevOps              | DB setup & migrations      |
+| GCS               | DevOps              | File storage               |
+| Artifact Registry | DevOps              | Docker image storage       |
+| Developers        | Dev Team            | Code & local testing       |
+
+---
+
+## 🧩 **Recommended Tools**
+
+| Tool            | Purpose                |
+| --------------- | ---------------------- |
+| Bitwarden       | Secret management      |
+| Docker          | Local container builds |
+| Cloud SQL Proxy | Secure DB tunnel       |
+| GCP Console     | Monitoring             |
+| Prisma Studio   | DB inspection          |
+| Postman         | API testing            |
+
+---
+
+## 🧠 **Best Practices**
+
+* Never commit `.env` or credentials.
+* No public IP for Cloud SQL.
+* Keep GCS buckets private.
+* Rotate credentials quarterly.
+* Maintain IAM **least privilege**.
+* Use semantic version tags for releases.
+
+For more details , refer to this officical Kalvium Labs template : 
+https://docs.google.com/document/d/1y8IlOVAJ7Obhug40lF3eHjI9moJZEQudZQgh0_lY6qQ/edit?tab=t.0#heading=h.mqvhvh5j1juf
