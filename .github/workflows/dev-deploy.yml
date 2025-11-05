@@ -3,7 +3,7 @@ name: Deploy to Cloud Run - Development environment
 on:
   push:
     tags:
-      - 'dev'
+      - 'dev*'
 
 jobs:
   deploy:
@@ -56,6 +56,13 @@ jobs:
           fi
           echo "✅ Image found in registry"
 
+      # Take snapshot of the database before migrations
+      - name: Take database snapshot
+        run: |
+          echo "📸 Taking database snapshot before migrations..."
+          gcloud sql backups create --instance=client-postgres
+          echo "✅ Database snapshot completed"
+          
       # Update Cloud Run Job for migrations
       - name: Update Cloud Run Job for migrations
         run: |
