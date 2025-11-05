@@ -19,7 +19,6 @@ RUN npm run build
 FROM node:20-alpine AS runner
 
 WORKDIR /app
-ENV NODE_ENV=production
 
 RUN npm install -g prisma@6.18.0
 # Add only necessary binaries
