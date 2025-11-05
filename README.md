@@ -203,7 +203,8 @@ Each project’s README should further expand on its specific directory structur
 ## ⚙️ **DevOps Notes**
 
 * The application must be properly **Dockerized**, ensuring a **minimal image size** — only include necessary files in the final artifact.
-* Use the `infra.yml` GitHub Actions workflow to automatically create required **GCP resources**:
+* Use the `store.yml.example` in GitHub Actions workflow as an reference to take reference to create required **GCP resources**.
+* You can create GCP resources using GCP console also , but ensure you take note of all the configurations.
 
   * Cloud SQL instance
   * Cloud Artifact Registry
