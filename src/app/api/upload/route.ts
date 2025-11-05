@@ -15,6 +15,7 @@ export async function POST(req: NextRequest) {
     // Get form data
     const formData = await req.formData();
     const file = formData.get('file') as File;
+    const isPublic = formData.get('isPublic') === 'true'; // NEW: Get visibility
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
     // Upload to GCS
     let fileUrl: string;
     try {
-      fileUrl = await uploadToGCS(buffer, file.name, file.type);
+      fileUrl = await uploadToGCS(buffer, file.name, file.type, { isPublic }); // Pass isPublic
     } catch (gcsError: any) {
       console.error('GCS upload error:', gcsError);
       return NextResponse.json(
@@ -53,6 +54,7 @@ export async function POST(req: NextRequest) {
         mimetype: file.type,
         size: file.size,
         url: fileUrl,
+        isPublic: isPublic, // NEW: Save visibility
         userId: session.user.id,
       },
     });

@@ -10,6 +10,7 @@ interface UploadedFile {
   filename: string;
   url: string;
   size: number;
+  isPublic: boolean;
   createdAt: string;
 }
 
@@ -18,6 +19,7 @@ export default function UploadPage() {
   const router = useRouter();
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingUrl, setLoadingUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -43,6 +45,32 @@ export default function UploadPage() {
     }
   };
 
+  const handleViewFile = async (file: UploadedFile) => {
+    if (file.isPublic) {
+      // Direct access for public files
+      window.open(file.url, '_blank');
+      return;
+    }
+
+    // Get signed URL for private files
+    setLoadingUrl(file.id);
+    try {
+      const response = await fetch(`/api/files/${file.id}`);
+      const data = await response.json();
+      
+      if (response.ok) {
+        window.open(data.url, '_blank');
+      } else {
+        alert(`Error: ${data.error}`);
+      }
+    } catch (error) {
+      console.error('Error getting file URL:', error);
+      alert('Failed to generate file URL');
+    } finally {
+      setLoadingUrl(null);
+    }
+  };
+
   if (status === "loading" || loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -58,11 +86,14 @@ export default function UploadPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
       <div className="container mx-auto px-4 max-w-4xl">
-        <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-8">
+        <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
           File Upload
         </h1>
+        <p className="text-gray-600 dark:text-gray-400 mb-8">
+          Upload files as public (anyone can access) or private (15 min auth)
+        </p>
 
-        <FileUpload />
+        <FileUpload onUploadSuccess={fetchFiles} />
 
         <div className="mt-12">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
@@ -82,6 +113,9 @@ export default function UploadPage() {
                       Filename
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      Type
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Size
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
@@ -95,8 +129,22 @@ export default function UploadPage() {
                 <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                   {files.map((file) => (
                     <tr key={file.id}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-300">
-                        {file.filename}
+                      <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-300">
+                        <div className="flex items-center gap-2">
+                          {file.isPublic ? "🌍" : "🔒"}
+                          <span className="truncate max-w-xs">{file.filename}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            file.isPublic
+                              ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                              : "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                          }`}
+                        >
+                          {file.isPublic ? "Public" : "Private"}
+                        </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                         {(file.size / 1024).toFixed(2)} KB
@@ -105,14 +153,13 @@ export default function UploadPage() {
                         {new Date(file.createdAt).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        <a
-                          href={file.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                        <button
+                          onClick={() => handleViewFile(file)}
+                          disabled={loadingUrl === file.id}
+                          className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 disabled:opacity-50"
                         >
-                          View
-                        </a>
+                          {loadingUrl === file.id ? "Loading..." : "View"}
+                        </button>
                       </td>
                     </tr>
                   ))}

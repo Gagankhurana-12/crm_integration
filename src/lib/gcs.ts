@@ -19,15 +19,27 @@ function getBucket() {
   return storage.bucket(process.env.GCS_BUCKET_NAME!);
 }
 
-// Helper function to upload file
+export interface UploadOptions {
+  isPublic: boolean;
+}
+
+/**
+ * Upload file to GCS with public or private access
+ */
 export async function uploadToGCS(
   file: Buffer,
   filename: string,
-  mimetype: string
+  mimetype: string,
+  options: UploadOptions
 ): Promise<string> {
-  const bucket = getBucket(); // Initialize only when called
+  const bucket = getBucket();
   
-  const blob = bucket.file(`uploads/${Date.now()}-${filename}`);
+  // Create path based on visibility
+  const folder = options.isPublic ? 'public' : 'private';
+  const timestamp = Date.now();
+  const path = `uploads/${folder}/${timestamp}-${filename}`;
+  
+  const blob = bucket.file(path);
   const blobStream = blob.createWriteStream({
     resumable: false,
     metadata: {
@@ -41,14 +53,41 @@ export async function uploadToGCS(
     });
 
     blobStream.on('finish', async () => {
-      // Make the file public (optional)
-      await blob.makePublic();
-      
-      // Get public URL
-      const publicUrl = `https://storage.googleapis.com/${bucket.name}/${blob.name}`;
-      resolve(publicUrl);
+      try {
+        if (options.isPublic) {
+          // Make file publicly readable
+          await blob.makePublic();
+        }
+        
+        // Return public URL for both (private will use signed URLs later)
+        const publicUrl = `https://storage.googleapis.com/${bucket.name}/${path}`;
+        resolve(publicUrl);
+      } catch (error) {
+        reject(error);
+      }
     });
 
     blobStream.end(file);
   });
+}
+
+/**
+ * Generate a signed URL for private file access (valid for 15 minutes)
+ */
+export async function generateSignedUrl(fileUrl: string): Promise<string> {
+  const bucket = getBucket();
+  
+  // Extract path from URL
+  const bucketName = process.env.GCS_BUCKET_NAME!;
+  const path = fileUrl.replace(`https://storage.googleapis.com/${bucketName}/`, '');
+  
+  const file = bucket.file(path);
+
+  const [url] = await file.getSignedUrl({
+    version: 'v4',
+    action: 'read',
+    expires: Date.now() + 15 * 60 * 1000, // 15 minutes
+  });
+
+  return url;
 }

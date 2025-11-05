@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 
-export default function FileUpload() {
+export default function FileUpload({ onUploadSuccess }: { onUploadSuccess?: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isPublic, setIsPublic] = useState(true); // NEW: Default to public
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -28,6 +29,7 @@ export default function FileUpload() {
     try {
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("isPublic", isPublic.toString()); // NEW: Send visibility
 
       const response = await fetch("/api/upload", {
         method: "POST",
@@ -46,6 +48,11 @@ export default function FileUpload() {
       // Reset file input
       const fileInput = document.getElementById("file-input") as HTMLInputElement;
       if (fileInput) fileInput.value = "";
+
+      // Notify parent
+      if (onUploadSuccess) {
+        onUploadSuccess();
+      }
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -60,6 +67,41 @@ export default function FileUpload() {
       </h2>
 
       <div className="space-y-4">
+        {/* NEW: Visibility Selection */}
+        <div className="flex items-center space-x-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-md">
+          <label className="flex items-center cursor-pointer">
+            <input
+              type="radio"
+              name="visibility"
+              checked={isPublic}
+              onChange={() => setIsPublic(true)}
+              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+              🌍 Public
+              <span className="block text-xs text-gray-500 dark:text-gray-400">
+                Anyone can access
+              </span>
+            </span>
+          </label>
+
+          <label className="flex items-center cursor-pointer">
+            <input
+              type="radio"
+              name="visibility"
+              checked={!isPublic}
+              onChange={() => setIsPublic(false)}
+              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300">
+              🔒 Private
+              <span className="block text-xs text-gray-500 dark:text-gray-400">
+                Requires auth (15 min)
+              </span>
+            </span>
+          </label>
+        </div>
+
         <div>
           <label
             htmlFor="file-input"
@@ -82,6 +124,9 @@ export default function FileUpload() {
           <div className="text-sm text-gray-600 dark:text-gray-400">
             <p>Selected: {file.name}</p>
             <p>Size: {(file.size / 1024).toFixed(2)} KB</p>
+            <p className="flex items-center gap-2 mt-1">
+              {isPublic ? "🌍 Public" : "🔒 Private"}
+            </p>
           </div>
         )}
 
@@ -104,14 +149,19 @@ export default function FileUpload() {
         {uploadedUrl && (
           <div className="p-3 bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200 rounded-md">
             <p className="font-semibold mb-2">Upload successful!</p>
-            <a
-              href={uploadedUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm underline break-all"
-            >
-              {uploadedUrl}
-            </a>
+            {isPublic && (
+              <a
+                href={uploadedUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm underline break-all"
+              >
+                {uploadedUrl}
+              </a>
+            )}
+            {!isPublic && (
+              <p className="text-sm">View in your files list below</p>
+            )}
           </div>
         )}
       </div>
