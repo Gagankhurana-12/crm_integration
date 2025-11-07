@@ -40,3 +40,15 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+
+docker run -d \
+  --name faceprep-app-container \
+  -p 3000:3000 \
+  -e DATABASE_URL="postgresql://postgres:your_password@faceprep-postgres:5432/postgres" \
+  -e JWT_SECRET="b159aa7abb71c251e4e1333f36f17298cd91b1bf34e34f98c706e8fb3b757f41" \
+  -e NODE_ENV=development \
+  -e NEXT_PUBLIC_MSG91_WIDGET_ID="356a6e6a5355393035383131" \
+  -e NEXT_PUBLIC_MSG91_AUTH_TOKEN="470952TyFatdFjqsd68ee2a04P1" \
+  -e EMAIL_USER="shubh.nawani.s65@kalvium.community" \
+  -e EMAIL_PASSWORD="ftsn lhwe aygd gqpl" \
+  faceprep-ap

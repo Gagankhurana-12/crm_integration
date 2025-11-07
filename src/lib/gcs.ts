@@ -1,22 +1,26 @@
 import { Storage } from '@google-cloud/storage';
+import logger from './logger';
 
 // Lazy initialization - only create storage when actually needed
 function getStorage() {
   if (!process.env.GCS_BUCKET_NAME || !process.env.GCS_PROJECT_ID) {
-    throw new Error('GCS is not configured. Please set up environment variables.');
+    logger.error('GCS configuration missing. Please set up environment variables.');
+    throw new Error('GCS is not configured.');
   }
 
   const storage = new Storage({
     projectId: process.env.GCS_PROJECT_ID,
     keyFilename: process.env.GOOGLE_APPLICATION_CREDENTIALS,
   });
-
+   logger.debug('Google Cloud Storage initialized successfully');
   return storage;
 }
 
 function getBucket() {
   const storage = getStorage();
-  return storage.bucket(process.env.GCS_BUCKET_NAME!);
+  const bucket = storage.bucket(process.env.GCS_BUCKET_NAME!);
+  logger.debug({ bucketName: bucket.name }, 'Using GCS bucket');
+  return bucket;
 }
 
 export interface UploadOptions {
@@ -40,6 +44,8 @@ export async function uploadToGCS(
   const path = `uploads/${folder}/${timestamp}-${filename}`;
   
   const blob = bucket.file(path);
+  logger.info({ path, isPublic: options.isPublic }, 'Starting GCS upload');
+
   const blobStream = blob.createWriteStream({
     resumable: false,
     metadata: {
@@ -49,6 +55,7 @@ export async function uploadToGCS(
 
   return new Promise((resolve, reject) => {
     blobStream.on('error', (err) => {
+      logger.error({ err, path }, 'GCS upload failed');
       reject(err);
     });
 
@@ -57,12 +64,15 @@ export async function uploadToGCS(
         if (options.isPublic) {
           // Make file publicly readable
           await blob.makePublic();
+          logger.info({ path }, 'File made public');
         }
         
         // Return public URL for both (private will use signed URLs later)
         const publicUrl = `https://storage.googleapis.com/${bucket.name}/${path}`;
+        logger.info({ publicUrl }, 'File uploaded successfully');
         resolve(publicUrl);
       } catch (error) {
+        logger.error({ error, path }, 'Error finalizing upload');
         reject(error);
       }
     });
@@ -88,6 +98,6 @@ export async function generateSignedUrl(fileUrl: string): Promise<string> {
     action: 'read',
     expires: Date.now() + 15 * 60 * 1000, // 15 minutes
   });
-
+  logger.info({ path }, 'Generated signed URL');
   return url;
 }
