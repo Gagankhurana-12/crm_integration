@@ -1,35 +1,44 @@
 "use client";
 
 import { useState } from "react";
+import logger from "../lib/logger";
 
 export default function FileUpload({ onUploadSuccess }: { onUploadSuccess?: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isPublic, setIsPublic] = useState(true); // NEW: Default to public
+  const [isPublic, setIsPublic] = useState(true);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
+      const selected = e.target.files[0];
+      setFile(selected);
       setError(null);
       setUploadedUrl(null);
+
+      logger.info(
+        { filename: selected.name, size: selected.size },
+        "File selected for upload"
+      );
     }
   };
 
   const handleUpload = async () => {
     if (!file) {
       setError("Please select a file first");
+      logger.warn("Upload attempted with no file selected");
       return;
     }
 
     setUploading(true);
     setError(null);
+    logger.info({ filename: file.name, isPublic }, "Starting file upload");
 
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("isPublic", isPublic.toString()); // NEW: Send visibility
+      formData.append("isPublic", isPublic.toString());
 
       const response = await fetch("/api/upload", {
         method: "POST",
@@ -44,19 +53,23 @@ export default function FileUpload({ onUploadSuccess }: { onUploadSuccess?: () =
 
       setUploadedUrl(data.file.url);
       setFile(null);
-      
+
       // Reset file input
       const fileInput = document.getElementById("file-input") as HTMLInputElement;
       if (fileInput) fileInput.value = "";
 
-      // Notify parent
-      if (onUploadSuccess) {
-        onUploadSuccess();
-      }
+      if (onUploadSuccess) onUploadSuccess();
+
+      logger.info(
+        { uploadedUrl: data.file.url, visibility: isPublic ? "public" : "private" },
+        "File uploaded successfully"
+      );
     } catch (err: any) {
       setError(err.message);
+      logger.error({ err, filename: file?.name }, "File upload failed");
     } finally {
       setUploading(false);
+      logger.debug("Upload process completed");
     }
   };
 
@@ -67,7 +80,7 @@ export default function FileUpload({ onUploadSuccess }: { onUploadSuccess?: () =
       </h2>
 
       <div className="space-y-4">
-        {/* NEW: Visibility Selection */}
+        {/* Visibility Selection */}
         <div className="flex items-center space-x-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-md">
           <label className="flex items-center cursor-pointer">
             <input
@@ -149,7 +162,7 @@ export default function FileUpload({ onUploadSuccess }: { onUploadSuccess?: () =
         {uploadedUrl && (
           <div className="p-3 bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200 rounded-md">
             <p className="font-semibold mb-2">Upload successful!</p>
-            {isPublic && (
+            {isPublic ? (
               <a
                 href={uploadedUrl}
                 target="_blank"
@@ -158,8 +171,7 @@ export default function FileUpload({ onUploadSuccess }: { onUploadSuccess?: () =
               >
                 {uploadedUrl}
               </a>
-            )}
-            {!isPublic && (
+            ) : (
               <p className="text-sm">View in your files list below</p>
             )}
           </div>

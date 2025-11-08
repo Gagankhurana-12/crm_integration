@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import FileUpload from "@/components/FileUpload";
+import logger from "@/lib/logger"; // ✅ structured logger
 
 interface UploadedFile {
   id: string;
@@ -23,6 +24,7 @@ export default function UploadPage() {
 
   useEffect(() => {
     if (status === "unauthenticated") {
+      logger.warn("User unauthenticated — redirecting to /signin");
       router.push("/signin");
     }
   }, [status, router]);
@@ -35,11 +37,13 @@ export default function UploadPage() {
 
   const fetchFiles = async () => {
     try {
+      logger.info("Fetching uploaded files...");
       const response = await fetch("/api/upload");
       const data = await response.json();
       setFiles(data.files || []);
+      logger.info({ count: data.files?.length || 0 }, "Fetched user files");
     } catch (error) {
-      console.error("Error fetching files:", error);
+      logger.error({ err: error }, "Error fetching files");
     } finally {
       setLoading(false);
     }
@@ -47,31 +51,34 @@ export default function UploadPage() {
 
   const handleViewFile = async (file: UploadedFile) => {
     if (file.isPublic) {
-      // Direct access for public files
-      window.open(file.url, '_blank');
+      logger.info({ fileId: file.id, type: "public" }, "Opening public file");
+      window.open(file.url, "_blank");
       return;
     }
 
-    // Get signed URL for private files
     setLoadingUrl(file.id);
     try {
+      logger.info({ fileId: file.id }, "Fetching signed URL for private file");
       const response = await fetch(`/api/files/${file.id}`);
       const data = await response.json();
-      
+
       if (response.ok) {
-        window.open(data.url, '_blank');
+        logger.info({ fileId: file.id }, "Signed URL generated");
+        window.open(data.url, "_blank");
       } else {
+        logger.warn({ fileId: file.id, error: data.error }, "Failed to get signed URL");
         alert(`Error: ${data.error}`);
       }
     } catch (error) {
-      console.error('Error getting file URL:', error);
-      alert('Failed to generate file URL');
+      logger.error({ err: error, fileId: file.id }, "Error getting file URL");
+      alert("Failed to generate file URL");
     } finally {
       setLoadingUrl(null);
     }
   };
 
   if (status === "loading" || loading) {
+    logger.debug("Loading upload page...");
     return (
       <div className="flex items-center justify-center min-h-screen">
         <p className="text-gray-600 dark:text-gray-400">Loading...</p>
@@ -80,6 +87,7 @@ export default function UploadPage() {
   }
 
   if (!session) {
+    logger.warn("No session found, returning null");
     return null;
   }
 
