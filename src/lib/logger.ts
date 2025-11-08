@@ -1,16 +1,24 @@
 import pino from 'pino';
+import pretty from 'pino-pretty';
 
-const isProd = process.env.NODE_ENV === 'production';
+const stream = pretty({
+  colorize: true,
+  translateTime: 'SYS:standard',
+  ignore: 'pid,hostname',
+});
 
-const logger = pino({
-  level: isProd ? 'info' : 'debug',
-  base: undefined, // no pid/hostname
-  timestamp: pino.stdTimeFunctions.isoTime,
-  formatters: {
-    level(label) {
-      return { level: label };
+const logger = pino(
+  {
+    level: 'debug',
+    base: undefined,
+    timestamp: pino.stdTimeFunctions.isoTime,
+    formatters: {
+      level(label) {
+        return { level: label };
+      },
     },
   },
-});
+  stream
+);
 
 export default logger;
