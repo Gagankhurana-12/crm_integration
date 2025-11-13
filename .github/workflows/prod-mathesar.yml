@@ -1,0 +1,65 @@
+name: 🚀 Deploy Mathesar Prod app to Cloud Run (Manual Run)
+
+on:
+  workflow_dispatch:  
+
+jobs:
+  deploy-mathesar:
+    name: Deploy Mathesar
+    runs-on: ubuntu-latest
+
+    env:
+      REGION: asia-southeast1
+      SERVICE_NAME: mathesar-app-prod
+      MATHESAR_IMAGE: "mathesar/mathesar:latest"
+
+    steps:
+      # ------------------------------------------------
+      # 1️⃣ Checkout Repository (even though not building anything)
+      # ------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ------------------------------------------------
+      # 2️⃣ Authenticate to Google Cloud
+      # ------------------------------------------------
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      # ------------------------------------------------
+      # 3️⃣ Set up gcloud CLI
+      # ------------------------------------------------
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      # ------------------------------------------------
+      # 4️⃣ Deploy Mathesar (Cloud Run)
+      # ------------------------------------------------
+      - name: Deploy Mathesar to Cloud Run
+        run: |
+          gcloud run deploy ${{ env.SERVICE_NAME }} \
+            --image ${{ env.MATHESAR_IMAGE }} \
+            --region ${{ env.REGION }} \
+            --platform managed \
+            --allow-unauthenticated \
+            --memory 1Gi \
+            --timeout 900 \
+            --port 8000 \
+            --set-env-vars SECRET_KEY=${{ secrets.PROD_MATHESAR_SECRET_KEY }} \
+            --set-env-vars ALLOWED_HOSTS=${{ secrets.PROD_MATHESAR_ALLOWED_HOSTS }} \
+            --set-env-vars POSTGRES_DB=${{ secrets.PROD_MATHESAR_POSTGRES_DB }} \
+            --set-env-vars POSTGRES_USER=${{ secrets.PROD_MATHESAR_POSTGRES_USER }} \
+            --set-env-vars POSTGRES_PASSWORD=${{ secrets.PROD_MATHESAR_POSTGRES_PASSWORD }} \
+            --set-env-vars POSTGRES_HOST=${{ secrets.PROD_MATHESAR_POSTGRES_HOST }} \
+            --set-env-vars OIDC_CONFIG_DICT=${{ secrets.PROD_MATHESAR_OIDC_CONFIG_DICT }} \
+            --set-env-vars FILE_STORAGE_DICT=${{ secrets.PROD_MATHESAR_FILE_STORAGE_DICT }}
+
+      # ------------------------------------------------
+      # 5️⃣ Success message
+      # ------------------------------------------------
+      - name: Done
+        run: echo "🎉 Mathesar deployed successfully via manual trigger!"
