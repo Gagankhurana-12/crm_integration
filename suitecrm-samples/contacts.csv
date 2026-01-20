@@ -1,0 +1,4 @@
+first_name,last_name,email,phone_work,account_name,assigned_user_name
+Alice,Anderson,alice.anderson@example.com,555-0101,Acme Corp,admin
+Bob,Brown,bob.brown@example.com,555-0102,Globex Inc,admin
+Carol,Clark,carol.clark@example.com,555-0103,Initech,admin

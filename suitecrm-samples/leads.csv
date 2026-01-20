@@ -1,0 +1,4 @@
+first_name,last_name,email,phone_work,company,assigned_user_name
+David,Daniels,david.daniels@example.com,555-0201,Stark Industries,admin
+Eve,Edwards,eve.edwards@example.com,555-0202,Wayne Enterprises,admin
+Frank,Forbes,frank.forbes@example.com,555-0203,Wonka Industries,admin
